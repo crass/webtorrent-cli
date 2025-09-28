@@ -372,14 +372,14 @@ async function runDownload (torrentId) {
   server.once('connection', () => (serving = true))
 
   function initServer () {
-    if (torrent.ready) {
-      onReady()
+    if (torrent.metadata) {
+      onMetadata()
     } else {
-      torrent.once('ready', onReady)
+      torrent.once('metadata', onMetadata)
     }
   }
 
-  async function onReady () {
+  async function onMetadata () {
     if (argv.select && typeof argv.select !== 'number') {
       console.log('Select a file to download:')
 
@@ -428,7 +428,13 @@ async function runDownload (torrentId) {
       return errorAndExit(`There's no file that maps to index ${index}`)
     }
 
-    onSelection(index)
+    if (torrent.ready) {
+      onSelection(index)
+    } else {
+      torrent.once('ready', () => {
+        onSelection(index)
+      })
+    }
   }
 
   async function onSelection (index) {
