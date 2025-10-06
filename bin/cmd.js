@@ -101,8 +101,9 @@ let torrentCount = 1
 process.title = 'WebTorrent'
 
 process.on('exit', code => {
-  if (code === 0 || expectedError) return // normal exit
+  if (code === 0 || expectedError || gracefullyExiting) return // normal exit
   if (code === 130) return // intentional exit with Control-C
+  if (code === 128) return // exit via some other signal
 
   console.log(chalk`\n{red UNEXPECTED ERROR:} If this is a bug in WebTorrent, report it!`)
   console.log(chalk`{green OPEN AN ISSUE:} https://github.com/webtorrent/webtorrent-cli/issues\n`)
@@ -391,7 +392,7 @@ async function runDownload (torrentId) {
       console.log('\nTo select a specific file, re-run `webtorrent` with "--select [index]"')
       console.log('Example: webtorrent download "magnet:..." --select 0')
 
-      return gracefulExit()
+      return gracefulExit(1)
     }
 
     if (argv['interactive-select'] && torrent.files.length > 1) {
@@ -841,14 +842,18 @@ function errorAndExit (err) {
   process.exit(1)
 }
 
-function gracefulExit () {
+function gracefulExit (code = 0) {
   if (gracefullyExiting) {
     return
   }
 
   gracefullyExiting = true
 
-  console.log(chalk`\n{green webtorrent is exiting...}`)
+  console.log(chalk`\n{green webtorrent is exiting with code or signal ${code}...}`)
+
+  code = code == 'SIGINT' ? 130 : code
+  code = isNaN(Number(code)) ? 128 : code
+  process.exitCode = code
 
   process.removeListener('SIGINT', gracefulExit)
   process.removeListener('SIGTERM', gracefulExit)
@@ -877,7 +882,7 @@ function gracefulExit () {
 
     // Quit after 1 second. This is only necessary for `webtorrent-hybrid` since
     // the `electron-webrtc` keeps the node process alive quit.
-    setTimeout(() => process.exit(0), 1000)
+    setTimeout(() => process.exit(code), 1000)
       .unref()
   })
 }
