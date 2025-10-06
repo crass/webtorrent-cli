@@ -46,6 +46,7 @@ const options = {
     s: { alias: 'select', desc: 'Select specific file in torrent', type: 'string', requiresArg: true, array: true, nargs: 1 },
     r: { alias: 'regex-select', desc: 'Select specific files in torrent via regular expression', type: 'string', requiresArg: true, array: true, nargs: 1 },
     i: { alias: 'interactive-select', desc: 'Interactively select specific file in torrent', type: 'boolean' },
+    e: { alias: 'extract', desc: 'Extract specific byte range in torrent to file, format: <int offset>:<int length>:/path/to/extractedFile[,...]', type: 'array', requiresArg: true, array: true, nargs: 1 },
     t: { alias: 'subtitles', desc: 'Load subtitles file', type: 'string', requiresArg: true }
   },
   advanced: {
@@ -303,7 +304,8 @@ async function runDownload (torrentId) {
   const torrent = client.add(torrentId, {
     path: argv.out,
     announce: argv.announce,
-    selectOnly: argv.select || null
+    selectOnly: argv.select || null,
+    byteRanges: argv.extract?.map(ef => {return ef.split(',')}).flat()
   })
 
 
@@ -911,7 +913,7 @@ function processInputs (inputs, fn) {
     if (inputs.length > 1) {
       const invalidArguments = [
         'airplay', 'chromecast', 'dlna', 'mplayer', 'mpv', 'omx', 'vlc', 'iina', 'xbmc',
-        'stdout', 'select', 'subtitles', 'smplayer'
+        'extract', 'stdout', 'select', 'subtitles', 'smplayer'
       ]
 
       invalidArguments.forEach(arg => {
