@@ -10,6 +10,7 @@ import mime from 'mime'
 import moment from 'moment'
 import networkAddress from 'network-address'
 import parseTorrent from 'parse-torrent'
+import parse from 'bep53-range'
 import path from 'path'
 import MemoryChunkStore from 'memory-chunk-store'
 import prettierBytes from 'prettier-bytes'
@@ -42,7 +43,7 @@ const options = {
   },
   simple: {
     o: { alias: 'out', desc: 'Set download destination', type: 'string', requiresArg: true },
-    s: { alias: 'select', desc: 'Select specific file in torrent', defaultDescription: 'List files' },
+    s: { alias: 'select', desc: 'Select specific file in torrent', type: 'string', requiresArg: true, array: true, nargs: 1 },
     i: { alias: 'interactive-select', desc: 'Interactively select specific file in torrent', type: 'boolean' },
     t: { alias: 'subtitles', desc: 'Load subtitles file', type: 'string', requiresArg: true }
   },
@@ -300,12 +301,10 @@ async function runDownload (torrentId) {
 
   const torrent = client.add(torrentId, {
     path: argv.out,
-    announce: argv.announce
+    announce: argv.announce,
+    selectOnly: argv.select || null
   })
 
-  if ('select' in argv) {
-    torrent.so = argv.select.toString()
-  }
 
   if (argv.verbose) {
     torrent.on('warning', handleWarning)
@@ -381,7 +380,7 @@ async function runDownload (torrentId) {
   }
 
   async function onMetadata () {
-    if (argv.select && typeof argv.select !== 'number') {
+    if (argv.select.length > 0 && parse(argv.select.toString().split(',')).flat().length == 0) {
       console.log('Select a file to download:')
 
       torrent.files.forEach((file, i) => console.log(
