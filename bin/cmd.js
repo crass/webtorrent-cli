@@ -363,6 +363,7 @@ async function runDownload (torrentId) {
         server.close()
         const serv = server.listen(0)
         argv.port = server.address().port
+        server.once('listening', initServer)
         return serv
       } else return fatalError(err)
     })
