@@ -235,11 +235,11 @@ function init (_argv) {
   }
 }
 
-function runInfo (torrentId) {
+async function runInfo (torrentId) {
   let parsedTorrent
 
   try {
-    parsedTorrent = parseTorrent(torrentId)
+    parsedTorrent = await parseTorrent(torrentId)
   } catch (err) {
     // If torrent fails to parse, it could be a filesystem path, so don't consider it
     // an error yet.
@@ -247,7 +247,7 @@ function runInfo (torrentId) {
 
   if (!parsedTorrent || !parsedTorrent.infoHash) {
     try {
-      parsedTorrent = parseTorrent(fs.readFileSync(torrentId))
+      parsedTorrent = await parseTorrent(fs.readFileSync(torrentId))
     } catch (err) {
       return errorAndExit(err)
     }
