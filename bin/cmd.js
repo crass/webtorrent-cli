@@ -44,6 +44,7 @@ const options = {
   simple: {
     o: { alias: 'out', desc: 'Set download destination', type: 'string', requiresArg: true },
     s: { alias: 'select', desc: 'Select specific file in torrent', type: 'string', requiresArg: true, array: true, nargs: 1 },
+    r: { alias: 'regex-select', desc: 'Select specific files in torrent via regular expression', type: 'string', requiresArg: true, array: true, nargs: 1 },
     i: { alias: 'interactive-select', desc: 'Interactively select specific file in torrent', type: 'boolean' },
     t: { alias: 'subtitles', desc: 'Load subtitles file', type: 'string', requiresArg: true }
   },
@@ -380,6 +381,15 @@ async function runDownload (torrentId) {
   }
 
   async function onMetadata () {
+    if (argv['regex-select'].length > 0) {
+      let relist = argv['regex-select'].map(r => RegExp(r))
+      torrent.files.map((file, i) => {
+        if (relist.some(re => file.path.search(re) >= 0)) {
+          file.select()
+        }
+      })
+    }
+
     if (argv.select.length > 0 && parse(argv.select.toString().split(',')).flat().length == 0) {
       console.log('Select a file to download:')
 
