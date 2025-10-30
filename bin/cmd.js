@@ -76,7 +76,7 @@ const commands = [
   { command: 'downloadmeta <torrent-ids...>', desc: 'Download metadata of torrent', handler: (args) => { processInputs(args.torrentIds, runDownloadMeta) } },
   { command: 'seed <inputs...>', desc: 'Seed a file or a folder', handler: (args) => { processInputs(args.inputs, runSeed) } },
   { command: 'create <input>', desc: 'Create a .torrent file', handler: (args) => { runCreate(args.input) } },
-  { command: 'info <torrent-id>', desc: 'Show torrent information', handler: (args) => { runInfo(args.torrentId) } },
+  { command: 'info [torrent-ids...]', desc: 'Show torrent information', handler: (args) => { runInfo(args.torrentIds) } },
   { command: 'version', desc: 'Show version information', handler: () => yargs.showVersion('log') },
   { command: 'help', desc: 'Show help information' } // Implicitly calls showHelp, as a result middleware is not executed
 ]
@@ -239,29 +239,34 @@ function init (_argv) {
   }
 }
 
-async function runInfo (torrentId) {
+async function runInfo (torrentIds) {
   let parsedTorrent
+  let output = ""
 
-  try {
-    parsedTorrent = await parseTorrent(torrentId)
-  } catch (err) {
-    // If torrent fails to parse, it could be a filesystem path, so don't consider it
-    // an error yet.
-  }
-
-  if (!parsedTorrent || !parsedTorrent.infoHash) {
+  for (const torrentId of torrentIds) {
     try {
-      parsedTorrent = await parseTorrent(fs.readFileSync(torrentId))
+      parsedTorrent = await parseTorrent(torrentId)
     } catch (err) {
-      return errorAndExit(err)
+      // If torrent fails to parse, it could be a filesystem path, so
+      // don't consider it an error yet.
     }
+
+    if (!parsedTorrent || !parsedTorrent.infoHash) {
+      try {
+        parsedTorrent = await parseTorrent(fs.readFileSync(torrentId))
+      } catch (err) {
+        return errorAndExit(err)
+      }
+    }
+
+    delete parsedTorrent.info
+    delete parsedTorrent.infoBuffer
+    delete parsedTorrent.infoHashBuffer
+
+    if (torrentIds.length > 1) output += `${torrentId}:\n`
+    output += JSON.stringify(parsedTorrent, undefined, 2)
   }
 
-  delete parsedTorrent.info
-  delete parsedTorrent.infoBuffer
-  delete parsedTorrent.infoHashBuffer
-
-  const output = JSON.stringify(parsedTorrent, undefined, 2)
   if (argv.out) {
     fs.writeFileSync(argv.out, output)
   } else {
